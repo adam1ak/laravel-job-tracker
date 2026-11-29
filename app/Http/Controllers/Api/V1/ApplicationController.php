@@ -51,8 +51,8 @@ class ApplicationController extends Controller
 
                     $query->where(function (Builder $subQuery) use ($search): void {
                         $subQuery
-                            ->where('company', 'ilike', $search)
-                            ->orWhere('position', 'ilike', $search);
+                            ->whereLike('company', $search)
+                            ->orWhereLike('position', $search);
                     });
                 },
             )
