@@ -160,3 +160,27 @@ it('rejects logout for unauthenticated requests', function (): void {
     $this->postJson('/api/v1/logout')
         ->assertUnauthorized();
 });
+
+it('rate limits login attempts after five requests per minute', function (): void {
+    User::factory()->create([
+        'email' => 'jan@example.com',
+        'password' => 'password123',
+    ]);
+
+    for ($attempt = 0; $attempt < 5; $attempt++) {
+        $this->postJson('/api/v1/login', [
+            'email' => 'jan@example.com',
+            'password' => 'wrong-password',
+        ])->assertUnprocessable();
+    }
+
+    $this->postJson('/api/v1/login', [
+        'email' => 'JAN@example.com',
+        'password' => 'wrong-password',
+    ])->assertTooManyRequests();
+
+    $this->postJson('/api/v1/login', [
+        'email' => 'anna@example.com',
+        'password' => 'wrong-password',
+    ])->assertUnprocessable();
+});
