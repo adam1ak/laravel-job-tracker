@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 class ApplicationController extends Controller
 {
@@ -26,11 +27,14 @@ class ApplicationController extends Controller
     {
         $validated = $request->validated();
 
+        /** @var User $user */
+        $user = $request->user();
+
         $sort = $validated['sort'] ?? 'created_at';
         $direction = $validated['direction'] ?? 'desc';
         $perPage = isset($validated['per_page']) ? (int) $validated['per_page'] : 15;
 
-        $applications = Application::query()
+        $applications = $user->applications()
             ->withCount('events')
             ->when(
                 isset($validated['status']),
@@ -66,7 +70,8 @@ class ApplicationController extends Controller
     {
         $validated = $request->validated();
 
-        $user = $request->user() ?? User::query()->firstOrFail();
+        /** @var User $user */
+        $user = $request->user();
 
         $status = isset($validated['status'])
             ? ApplicationStatus::from($validated['status'])
@@ -103,6 +108,8 @@ class ApplicationController extends Controller
 
     public function show(Application $application): ApplicationResource
     {
+        Gate::authorize('view', $application);
+
         $application->load([
             'events' => fn ($query) => $query->orderBy('occurred_at'),
         ]);
@@ -119,6 +126,8 @@ class ApplicationController extends Controller
 
     public function destroy(Application $application): Response
     {
+        Gate::authorize('delete', $application);
+
         $application->delete();
 
         return response()->noContent();
