@@ -8,6 +8,7 @@
     "require": {
         "php": "^8.3",
         "laravel/framework": "^13.17",
+        "laravel/sanctum": "^4.5",
         "laravel/tinker": "^3.0"
     },
     "require-dev": {
@@ -55,6 +56,11 @@
         "lint": "vendor/bin/pint --test",
         "format": "vendor/bin/pint",
         "analyse": "vendor/bin/phpstan analyse --memory-limit=512M",
+        "check": [
+            "@test",
+            "@lint",
+            "@analyse"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
@@ -78,7 +84,8 @@
         "test": "Run the Pest test suite.",
         "lint": "Check code style using Laravel Pint without modifying files.",
         "format": "Auto-format code style using Laravel Pint.",
-        "analyse": "Run Larastan static analysis with 512M memory limit."
+        "analyse": "Run Larastan static analysis with 512M memory limit.",
+        "check": "Run Pest tests, Pint lint check, and Larastan static analysis."
     },
     "extra": {
         "laravel": {

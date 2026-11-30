@@ -11,11 +11,13 @@ use App\Models\ApplicationEvent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Laravel\Sanctum\Sanctum;
 
 uses(RefreshDatabase::class);
 
 it('lists paginated applications with events count', function (): void {
     $user = User::factory()->create();
+    Sanctum::actingAs($user);
 
     $applications = Application::factory()
         ->count(3)
@@ -45,6 +47,7 @@ it('lists paginated applications with events count', function (): void {
 
 it('filters and sorts applications', function (): void {
     $user = User::factory()->create();
+    Sanctum::actingAs($user);
 
     $matching = Application::factory()->for($user)->create([
         'company' => 'Acme Labs',
@@ -71,6 +74,8 @@ it('filters and sorts applications', function (): void {
 });
 
 it('rejects invalid index query parameters', function (): void {
+    Sanctum::actingAs(User::factory()->create());
+
     $this->getJson('/api/v1/applications?sort=invalid_column&per_page=500')
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['sort', 'per_page']);
@@ -78,6 +83,7 @@ it('rejects invalid index query parameters', function (): void {
 
 it('executes a constant number of queries when listing applications', function (): void {
     $user = User::factory()->create();
+    Sanctum::actingAs($user);
 
     $applications = Application::factory()
         ->count(10)
@@ -100,7 +106,8 @@ it('executes a constant number of queries when listing applications', function (
 });
 
 it('creates an application and records a created event', function (): void {
-    User::factory()->create();
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
 
     $payload = [
         'company' => 'Acme Corp',
@@ -125,6 +132,7 @@ it('creates an application and records a created event', function (): void {
         ->assertJsonPath('data.events.0.to_status', 'saved');
 
     $this->assertDatabaseHas('applications', [
+        'user_id' => $user->id,
         'company' => 'Acme Corp',
         'status' => ApplicationStatus::Saved->value,
         'work_mode' => WorkMode::Unknown->value,
@@ -137,7 +145,7 @@ it('creates an application and records a created event', function (): void {
 });
 
 it('validates payload when creating an application', function (): void {
-    User::factory()->create();
+    Sanctum::actingAs(User::factory()->create());
 
     $this->postJson('/api/v1/applications', [
         'source' => 'invalid_portal',
@@ -150,7 +158,10 @@ it('validates payload when creating an application', function (): void {
 });
 
 it('shows a single application with ordered events', function (): void {
-    $application = Application::factory()->create();
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+
+    $application = Application::factory()->for($user)->create();
 
     $later = ApplicationEvent::factory()->for($application)->note('Second')->create([
         'occurred_at' => now()->subDay(),
@@ -167,11 +178,16 @@ it('shows a single application with ordered events', function (): void {
 });
 
 it('returns 404 json when application does not exist', function (): void {
+    Sanctum::actingAs(User::factory()->create());
+
     $this->getJson('/api/v1/applications/999999')->assertNotFound();
 });
 
 it('updates application fields without allowing status changes', function (): void {
-    $application = Application::factory()->create([
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+
+    $application = Application::factory()->for($user)->create([
         'company' => 'Old Name',
         'status' => ApplicationStatus::Saved,
         'work_mode' => WorkMode::Unknown,
@@ -195,7 +211,10 @@ it('updates application fields without allowing status changes', function (): vo
 });
 
 it('deletes an application and cascades its events', function (): void {
-    $application = Application::factory()->create();
+    $user = User::factory()->create();
+    Sanctum::actingAs($user);
+
+    $application = Application::factory()->for($user)->create();
     $event = ApplicationEvent::factory()->for($application)->create();
 
     $this->deleteJson("/api/v1/applications/{$application->id}")
