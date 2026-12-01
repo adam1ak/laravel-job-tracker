@@ -34,4 +34,21 @@ enum ApplicationStatus: string
     {
         return in_array($next, $this->allowedTransitions(), true);
     }
+
+    /**
+     * @return list<self>
+     */
+    public static function activeForFollowUp(): array
+    {
+        return [
+            self::Applied,
+            self::Screening,
+            self::Interview,
+        ];
+    }
+
+    public function isActiveForFollowUp(): bool
+    {
+        return in_array($this, self::activeForFollowUp(), true);
+    }
 }
