@@ -12,6 +12,10 @@ use Illuminate\Support\Facades\DB;
 
 class ApplicationStatusService
 {
+    public function __construct(
+        private readonly StatsService $statsService = new StatsService,
+    ) {}
+
     public function transition(
         Application $application,
         ApplicationStatus $newStatus,
@@ -23,7 +27,7 @@ class ApplicationStatusService
             throw new InvalidStatusTransitionException($previousStatus, $newStatus);
         }
 
-        return DB::transaction(function () use ($application, $previousStatus, $newStatus, $note): Application {
+        $updatedApplication = DB::transaction(function () use ($application, $previousStatus, $newStatus, $note): Application {
             $attributes = [
                 'status' => $newStatus,
             ];
@@ -44,5 +48,9 @@ class ApplicationStatusService
 
             return $application->refresh();
         });
+
+        $this->statsService->forgetForUser($application->user_id);
+
+        return $updatedApplication;
     }
 }

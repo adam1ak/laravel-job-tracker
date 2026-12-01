@@ -14,6 +14,7 @@ use App\Http\Requests\UpdateApplicationRequest;
 use App\Http\Resources\ApplicationResource;
 use App\Models\Application;
 use App\Models\User;
+use App\Services\StatsService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
@@ -23,6 +24,10 @@ use Illuminate\Support\Facades\Gate;
 
 class ApplicationController extends Controller
 {
+    public function __construct(
+        private readonly StatsService $statsService,
+    ) {}
+
     public function index(IndexApplicationRequest $request): AnonymousResourceCollection
     {
         $validated = $request->validated();
@@ -99,6 +104,8 @@ class ApplicationController extends Controller
             return $application;
         });
 
+        $this->statsService->forgetForUser($user->id);
+
         $application->load('events');
 
         return (new ApplicationResource($application))
@@ -129,6 +136,8 @@ class ApplicationController extends Controller
 
         $application->save();
 
+        $this->statsService->forgetForUser($application->user_id);
+
         return new ApplicationResource($application);
     }
 
@@ -137,6 +146,8 @@ class ApplicationController extends Controller
         Gate::authorize('delete', $application);
 
         $application->delete();
+
+        $this->statsService->forgetForUser($application->user_id);
 
         return response()->noContent();
     }
