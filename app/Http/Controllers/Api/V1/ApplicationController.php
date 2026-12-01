@@ -119,7 +119,15 @@ class ApplicationController extends Controller
 
     public function update(UpdateApplicationRequest $request, Application $application): ApplicationResource
     {
-        $application->update($request->validated());
+        $previousFollowUpAt = $application->follow_up_at?->toDateString();
+
+        $application->fill($request->validated());
+
+        if ($application->follow_up_at?->toDateString() !== $previousFollowUpAt) {
+            $application->follow_up_reminded_at = null;
+        }
+
+        $application->save();
 
         return new ApplicationResource($application);
     }
