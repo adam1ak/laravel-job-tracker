@@ -85,3 +85,38 @@ it('returns 404 when deleting another users application', function (): void {
         'id' => $otherApplication->id,
     ]);
 });
+
+it('rejects requests with an invalid bearer token', function (string $method, string $uri): void {
+    $application = Application::factory()->create();
+    $resolvedUri = str_replace('{id}', (string) $application->id, $uri);
+
+    $this->withToken('invalid-bearer-token')
+        ->json($method, $resolvedUri)
+        ->assertUnauthorized();
+})->with([
+    'index' => ['GET', '/api/v1/applications'],
+    'store' => ['POST', '/api/v1/applications'],
+    'show' => ['GET', '/api/v1/applications/{id}'],
+    'update' => ['PATCH', '/api/v1/applications/{id}'],
+    'destroy' => ['DELETE', '/api/v1/applications/{id}'],
+    'status' => ['POST', '/api/v1/applications/{id}/status'],
+    'notes' => ['POST', '/api/v1/applications/{id}/notes'],
+    'stats' => ['GET', '/api/v1/stats'],
+]);
+
+it('returns 404 json for non-existent application id across resource endpoints', function (
+    string $method,
+    string $uri,
+    array $payload,
+): void {
+    Sanctum::actingAs(User::factory()->create());
+
+    $this->json($method, $uri, $payload)
+        ->assertNotFound();
+})->with([
+    'show' => ['GET', '/api/v1/applications/999999', []],
+    'update' => ['PATCH', '/api/v1/applications/999999', ['company' => 'Ghost Corp']],
+    'destroy' => ['DELETE', '/api/v1/applications/999999', []],
+    'status' => ['POST', '/api/v1/applications/999999/status', ['status' => 'applied']],
+    'notes' => ['POST', '/api/v1/applications/999999/notes', ['note' => 'Ghost note']],
+]);
