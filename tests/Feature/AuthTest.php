@@ -184,3 +184,29 @@ it('rate limits login attempts after five requests per minute', function (): voi
         'password' => 'wrong-password',
     ])->assertUnprocessable();
 });
+
+it('validates login payload', function (array $payload, array $expectedErrors): void {
+    $this->postJson('/api/v1/login', $payload)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors($expectedErrors);
+})->with([
+    'missing required fields' => [
+        [],
+        ['email', 'password'],
+    ],
+    'invalid email format' => [
+        [
+            'email' => 'not-an-email',
+            'password' => 'password123',
+        ],
+        ['email'],
+    ],
+    'device_name exceeds max length' => [
+        [
+            'email' => 'jan@example.com',
+            'password' => 'password123',
+            'device_name' => str_repeat('d', 256),
+        ],
+        ['device_name'],
+    ],
+]);
