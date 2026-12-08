@@ -73,8 +73,10 @@ async function requestJson<T>(options: RequestOptions): Promise<T> {
 
   let response: Response;
 
+  const fetchFn = options.fetchFn;
+
   try {
-    response = await options.fetchFn(url, {
+    response = await fetchFn(url, {
       method: options.method,
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
@@ -121,6 +123,29 @@ export async function login(
     body: {
       email,
       password,
+      device_name: 'chrome-extension',
+    },
+    fetchFn,
+  });
+}
+
+export async function register(
+  apiBaseUrl: string,
+  name: string,
+  email: string,
+  password: string,
+  passwordConfirmation: string,
+  fetchFn: FetchLike = fetch,
+): Promise<AuthSession> {
+  return requestJson<AuthSession>({
+    apiBaseUrl,
+    path: '/api/v1/register',
+    method: 'POST',
+    body: {
+      name,
+      email,
+      password,
+      password_confirmation: passwordConfirmation,
       device_name: 'chrome-extension',
     },
     fetchFn,

@@ -1,5 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ApiError, createApplication, login, logout, type FetchLike } from '../src/shared/api';
+import {
+  ApiError,
+  createApplication,
+  login,
+  logout,
+  register,
+  type FetchLike,
+} from '../src/shared/api';
 import type { CreateApplicationPayload } from '../src/shared/types';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -158,6 +165,78 @@ describe('Laravel API client', () => {
     ).rejects.toMatchObject({
       name: 'ApiError',
       status: 0,
+    });
+  });
+
+  it('registers a user and returns auth session', async () => {
+    const fetchMock = vi.fn<FetchLike>().mockResolvedValue(
+      jsonResponse(
+        {
+          token: '2|new-user-token',
+          user: { id: 2, name: 'Alex Morgan', email: 'alex@studio.io' },
+        },
+        201,
+      ),
+    );
+
+    const session = await register(
+      'http://localhost/',
+      'Alex Morgan',
+      'alex@studio.io',
+      'password123',
+      'password123',
+      fetchMock,
+    );
+
+    expect(session).toEqual({
+      token: '2|new-user-token',
+      user: { id: 2, name: 'Alex Morgan', email: 'alex@studio.io' },
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost/api/v1/register', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        name: 'Alex Morgan',
+        email: 'alex@studio.io',
+        password: 'password123',
+        password_confirmation: 'password123',
+        device_name: 'chrome-extension',
+      }),
+    });
+  });
+
+  it('throws ApiError with field errors on 422 register failure', async () => {
+    const fetchMock = vi.fn<FetchLike>().mockResolvedValue(
+      jsonResponse(
+        {
+          message: 'The email has already been taken.',
+          errors: {
+            email: ['The email has already been taken.'],
+          },
+        },
+        422,
+      ),
+    );
+
+    await expect(
+      register(
+        'http://localhost',
+        'Alex',
+        'alex@studio.io',
+        'password123',
+        'password123',
+        fetchMock,
+      ),
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 422,
+      fieldErrors: {
+        email: ['The email has already been taken.'],
+      },
     });
   });
 });

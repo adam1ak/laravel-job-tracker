@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   clearAuthSession,
+  clearOfferDraft,
   DEFAULT_API_BASE_URL,
   getApiBaseUrl,
   getAuthSession,
+  getOfferDraft,
   normalizeApiBaseUrl,
   setApiBaseUrl,
   setAuthSession,
+  setOfferDraft,
+  type OfferDraft,
   type StorageAreaLike,
 } from '../src/shared/storage';
 import type { AuthSession } from '../src/shared/types';
@@ -89,5 +93,29 @@ describe('storage helper', () => {
     });
 
     await expect(getAuthSession(storage)).resolves.toBeNull();
+  });
+
+  it('stores, reads and clears offer draft', async () => {
+    const storage = createMemoryStorage();
+    const draft: OfferDraft = {
+      url: 'https://justjoin.it/job-offer/acme-php',
+      company: 'Acme Labs',
+      position: 'Junior PHP Developer',
+      source: 'justjoin',
+      workMode: 'remote',
+      salaryMin: '10000',
+      salaryMax: '14000',
+      currency: 'PLN',
+      status: 'saved',
+      notes: 'B2B',
+    };
+
+    await expect(getOfferDraft(storage)).resolves.toBeNull();
+
+    await setOfferDraft(draft, storage);
+    await expect(getOfferDraft(storage)).resolves.toEqual(draft);
+
+    await clearOfferDraft(storage);
+    await expect(getOfferDraft(storage)).resolves.toBeNull();
   });
 });

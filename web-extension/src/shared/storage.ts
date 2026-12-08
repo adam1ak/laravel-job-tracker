@@ -1,11 +1,30 @@
-import type { AuthSession } from './types';
+import type {
+  ApplicationSource,
+  AuthSession,
+  InitialApplicationStatus,
+  WorkMode,
+} from './types';
 
 export const DEFAULT_API_BASE_URL = 'http://localhost';
 
 const STORAGE_KEYS = {
   apiBaseUrl: 'apiBaseUrl',
   authSession: 'authSession',
+  offerDraft: 'offerDraft',
 } as const;
+
+export interface OfferDraft {
+  url: string;
+  company: string;
+  position: string;
+  source: ApplicationSource;
+  workMode: WorkMode;
+  salaryMin: string;
+  salaryMax: string;
+  currency: string;
+  status: InitialApplicationStatus;
+  notes: string;
+}
 
 export interface StorageAreaLike {
   get(keys: string | string[]): Promise<Record<string, unknown>>;
@@ -92,4 +111,47 @@ export async function clearAuthSession(
   storage: StorageAreaLike = getDefaultStorageArea(),
 ): Promise<void> {
   await storage.remove(STORAGE_KEYS.authSession);
+}
+
+function isOfferDraft(value: unknown): value is OfferDraft {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+
+  const candidate = value as Record<string, unknown>;
+
+  return (
+    typeof candidate.url === 'string' &&
+    typeof candidate.company === 'string' &&
+    typeof candidate.position === 'string' &&
+    typeof candidate.source === 'string' &&
+    typeof candidate.workMode === 'string' &&
+    typeof candidate.salaryMin === 'string' &&
+    typeof candidate.salaryMax === 'string' &&
+    typeof candidate.currency === 'string' &&
+    typeof candidate.status === 'string' &&
+    typeof candidate.notes === 'string'
+  );
+}
+
+export async function getOfferDraft(
+  storage: StorageAreaLike = getDefaultStorageArea(),
+): Promise<OfferDraft | null> {
+  const result = await storage.get(STORAGE_KEYS.offerDraft);
+  const stored = result[STORAGE_KEYS.offerDraft];
+
+  return isOfferDraft(stored) ? stored : null;
+}
+
+export async function setOfferDraft(
+  draft: OfferDraft,
+  storage: StorageAreaLike = getDefaultStorageArea(),
+): Promise<void> {
+  await storage.set({ [STORAGE_KEYS.offerDraft]: draft });
+}
+
+export async function clearOfferDraft(
+  storage: StorageAreaLike = getDefaultStorageArea(),
+): Promise<void> {
+  await storage.remove(STORAGE_KEYS.offerDraft);
 }
