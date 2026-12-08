@@ -87,3 +87,32 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: 6379
         run: composer test
+
+  web-extension:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web-extension
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: web-extension/package-lock.json
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Check TypeScript types
+        run: npm run typecheck
+
+      - name: Run extension tests (Vitest)
+        run: npm test
+
+      - name: Build extension bundle
+        run: npm run build
