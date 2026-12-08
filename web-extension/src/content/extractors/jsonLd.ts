@@ -84,6 +84,9 @@ function extractSalary(baseSalary: unknown): {
         salaryMin = exact;
         salaryMax = exact;
       }
+    } else if (candidate.minValue !== undefined || candidate.maxValue !== undefined) {
+      salaryMin = parsePositiveInt(candidate.minValue);
+      salaryMax = parsePositiveInt(candidate.maxValue);
     } else {
       const exact = parsePositiveInt(valueField);
       salaryMin = exact;

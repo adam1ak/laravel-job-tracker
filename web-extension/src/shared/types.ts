@@ -7,7 +7,7 @@ export type WorkMode = (typeof WORK_MODES)[number];
 export const INITIAL_APPLICATION_STATUSES = ['saved', 'applied'] as const;
 export type InitialApplicationStatus = (typeof INITIAL_APPLICATION_STATUSES)[number];
 
-export type ExtractionMethod = 'json-ld' | 'nofluff-dom' | 'linkedin-dom' | 'fallback';
+export type ExtractionMethod = 'json-ld' | 'semantic-dom' | 'fallback';
 
 export interface ExtractedJobOffer {
   company: string;

@@ -145,6 +145,38 @@ describe('JSON-LD JobPosting extractor', () => {
     });
   });
 
+  it('extracts flat MonetaryAmount baseSalary without nested value object', () => {
+    const doc = createHtmlDocument(`
+      <!doctype html>
+      <html>
+        <head>
+          <script type="application/ld+json">
+            {
+              "@context": "http://schema.org",
+              "@type": "JobPosting",
+              "title": "Senior PHP Developer",
+              "hiringOrganization": { "name": "Acme Labs" },
+              "baseSalary": {
+                "@context": "http://schema.org",
+                "@type": "MonetaryAmount",
+                "minValue": 16000,
+                "maxValue": 18000,
+                "currency": "PLN"
+              }
+            }
+          </script>
+        </head>
+        <body></body>
+      </html>
+    `);
+
+    const offer = extractFromJsonLd(doc, 'https://justjoin.it/job-offer/acme-php');
+
+    expect(offer?.salaryMin).toBe(16000);
+    expect(offer?.salaryMax).toBe(18000);
+    expect(offer?.currency).toBe('PLN');
+  });
+
   it('falls back to document title and url when no JobPosting is present', () => {
     const doc = createHtmlDocument(`
       <!doctype html>
